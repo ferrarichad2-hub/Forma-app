@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidForm(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.category is string && data.category in ['GERAL', 'PESQUISA', 'EVENTO', 'CADASTRO', 'AVALIACAO'] &&
+             data.accentColorKey is string && data.accentColorKey in ['CORAL', 'NAVY', 'SAGE', 'AMBER', 'PLUM'] &&
+             data.status is string && data.status in ['DRAFT', 'ACTIVE', 'PAUSED'] &&
+             data.questions is list && data.questions.size() <= 30 &&
+             (data.questions.size() == 0 || data.questions[0] is map) &&
+             data.responseCount is int && data.responseCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidResponse(data, userId, formId) {
+      return data.userId is string && data.userId == userId &&
+             data.formId is string && data.formId == formId &&
+             data.respondentName is string && data.respondentName.size() <= 100 &&
+             data.answers is list && data.answers.size() <= 30 &&
+             (data.answers.size() == 0 || data.answers[0] is map) &&
+             data.completionSeconds is int && data.completionSeconds >= 0 && data.completionSeconds <= 86400 &&
+             data.submittedAt is timestamp && data.submittedAt <= request.time;
+    }
+
+    match /users/{userId}/forms/{formId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(formId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(formId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'description', 'category',
+                         'accentColorKey', 'status', 'questions',
+                         'responseCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'description', 'category',
+                         'accentColorKey', 'status', 'questions',
+                         'responseCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidForm(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(formId) &&
+                       isValidForm(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'description', 'category', 'accentColorKey',
+                           'status', 'questions', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'responseCount', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(formId);
+
+      match /responses/{responseId} {
+        allow list: if isOwner(userId) && isValidId(formId);
+        allow get: if isOwner(userId) && isValidId(formId) && isValidId(responseId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(formId) &&
+                         isValidId(responseId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'formId', 'respondentName',
+                           'answers', 'completionSeconds', 'submittedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'formId', 'respondentName',
+                           'answers', 'completionSeconds', 'submittedAt'
+                         ]) &&
+                         isValidResponse(incoming(), userId, formId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/forms/$(formId));
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(formId) && isValidId(responseId);
+      }
+    }
+  }
+}

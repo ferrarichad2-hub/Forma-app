@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Forma</string>
+    <string name="auth_headline">Crie formulários claros e colete respostas em segundos</string>
+    <string name="auth_subtitle">Monte pesquisas, cadastros e avaliações com visual editorial, preenchimento fluido e resumo automático.</string>
+    <string name="auth_hero_desc">Ilustração de cartões de formulário, caixas de seleção e estrelas de avaliação</string>
+    <string name="sign_in_with_google">Entrar com o Google</string>
+    <string name="empty_forms_desc">Ilustração de formulário em papel com caneta coral</string>
+    <string name="new_form">Novo formulário</string>
+    <string name="save_form">Salvar</string>
+    <string name="add_question">Adicionar pergunta</string>
+    <string name="submit_response">Enviar resposta</string>
+</resources>

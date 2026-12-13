@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "FormTemplate": {
+      "title": "FormTemplate",
+      "description": "A user-created dynamic form containing ordered questions and styling metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the form (1 to 120 chars)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional description or instructions (0 to 500 chars)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["GERAL", "PESQUISA", "EVENTO", "CADASTRO", "AVALIACAO"],
+          "description": "Category tag for the form."
+        },
+        "accentColorKey": {
+          "type": "string",
+          "enum": ["CORAL", "NAVY", "SAGE", "AMBER", "PLUM"],
+          "description": "Color accent key for the form header and theme."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "ACTIVE", "PAUSED"],
+          "description": "Publication status of the form."
+        },
+        "questions": {
+          "type": "array",
+          "description": "Ordered list of FormQuestion maps (up to 30 questions)."
+        },
+        "responseCount": {
+          "type": "integer",
+          "description": "Total number of submitted responses (>= 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every write via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "description",
+        "category",
+        "accentColorKey",
+        "status",
+        "questions",
+        "responseCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FormResponse": {
+      "title": "FormResponse",
+      "description": "A recorded submission for a specific FormTemplate.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching the parent form owner."
+        },
+        "formId": {
+          "type": "string",
+          "description": "Parent FormTemplate document ID."
+        },
+        "respondentName": {
+          "type": "string",
+          "description": "Optional name or label of the respondent (0 to 100 chars)."
+        },
+        "answers": {
+          "type": "array",
+          "description": "List of AnswerEntry maps corresponding to form questions (up to 30)."
+        },
+        "completionSeconds": {
+          "type": "integer",
+          "description": "Time taken to complete the form in seconds."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "formId",
+        "respondentName",
+        "answers",
+        "completionSeconds",
+        "submittedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/forms/{formId}": {
+      "schema": { "$ref": "#/entities/FormTemplate" },
+      "description": "User-owned custom form definitions."
+    },
+    "/users/{userId}/forms/{formId}/responses/{responseId}": {
+      "schema": { "$ref": "#/entities/FormResponse" },
+      "description": "Submitted responses belonging to a user's form."
+    }
+  }
+}
